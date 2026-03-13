@@ -428,11 +428,11 @@ def ADValidationsII(wt1, l1, signame='BoNE'):
     for k in ahash:
         ana.getMiller2017(2, ahash[k])
         res += ADResults(arg, desc=ana.h.getSource() + "-" + k)
-    ana.getZhang2013("MAC39.1")
+    #ana.getZhang2013("MAC39.1")
     res += ADResults(arg, desc=ana.h.getSource() + "-CR")
-    ana.getZhang2013("MAC39.2")
+    #ana.getZhang2013("MAC39.2")
     res += ADResults(arg, desc=ana.h.getSource() + "-PFC")
-    ana.getZhang2013("MAC39.3")
+    #ana.getZhang2013("MAC39.3")
     res += ADResults(arg, desc=ana.h.getSource() + "-VC")
     cols = ['GSEID', 'ROC-AUC', 'pvalue', '#Cont', '#Expt',
             'Series', 'Species', 'Signature', '#Genes', 'Condition']
@@ -529,12 +529,12 @@ def ADValidationAll():
     for k in ahash:
         ana.getMiller2017(2, ahash[k])
         res += [ADComparison(ana, desc=ana.h.getSource() + "-" + k)]
-    ana.getZhang2013("MAC39.1")
-    res += [ADComparison(ana, desc=ana.h.getSource() + "-CR")]
-    ana.getZhang2013("MAC39.2")
-    res += [ADComparison(ana, desc=ana.h.getSource() + "-PFC")]
-    ana.getZhang2013("MAC39.3")
-    res += [ADComparison(ana, desc=ana.h.getSource() + "-VC")]
+    #ana.getZhang2013("MAC39.1")
+    #res += [ADComparison(ana, desc=ana.h.getSource() + "-CR")]
+    #ana.getZhang2013("MAC39.2")
+    #res += [ADComparison(ana, desc=ana.h.getSource() + "-PFC")]
+    #ana.getZhang2013("MAC39.3")
+    #res += [ADComparison(ana, desc=ana.h.getSource() + "-VC")]
     df = pd.concat(res, sort=True)
     return df
 bone.ADValidationAll = ADValidationAll
@@ -635,11 +635,11 @@ def ADDatasets():
     for k in ahash:
         ana.getMiller2017(2, ahash[k])
         res += [ADSummary(ana, desc=ana.h.getSource() + "-" + k)]
-    ana.getZhang2013("MAC39.1")
+    #ana.getZhang2013("MAC39.1")
     res += [ADSummary(ana, desc=ana.h.getSource() + "-CR")]
-    ana.getZhang2013("MAC39.2")
+    #ana.getZhang2013("MAC39.2")
     res += [ADSummary(ana, desc=ana.h.getSource() + "-PFC")]
-    ana.getZhang2013("MAC39.3")
+    #ana.getZhang2013("MAC39.3")
     res += [ADSummary(ana, desc=ana.h.getSource() + "-VC")]
     cols = ['GSEID', 'n', 'Series', 'Condition']
     df = pd.DataFrame(res, columns=cols)
@@ -1097,12 +1097,17 @@ bone.IBDAnalysis.getScheckel2019  = getScheckel2019
 
 def getLu2014(self, tn=1, ta=0, tb=0):
     self.prepareData("AD16")
-    atype = self.h.getSurvName('c age')
+    atype = self.h.getSurvName('c age (ch1)' if 'c age (ch1)' in self.h.survhdrh else 'c age')
     atype = [re.sub(" .*", "", str(k)) for k in atype]
     atypes = ['N', "AD"]
     ahash = {}
     for k in atype[2:]:
-        if float(k) < 80:
+        try:
+            age_val = float(k)
+            is_young = age_val < 80
+        except (ValueError, TypeError):
+            is_young = k.lower() in ['young', 'control', 'normal', 'n']
+        if k != '' and is_young:
             ahash[k] = 0
         else:
             ahash[k] = 1
@@ -1113,14 +1118,19 @@ bone.IBDAnalysis.getLu2014 = getLu2014
 
 def getLu2004(self, tn=1, ta=0, tb=0):
     self.prepareData("AD18")
-    atype = self.h.getSurvName('c Title')
+    atype = self.h.getSurvName('c diagnosis (ch1)')
     atype = [re.sub(" .*", "", str(k)) for k in atype]
     atypes = ['N', "AD"]
     ahash = {}
     for k in atype[2:]:
         if k == 'another':
             continue
-        if float(k) < 80:
+        try:
+            age_val = float(k)
+            is_young = age_val < 80
+        except (ValueError, TypeError):
+            is_young = k.lower() in ['young', 'control', 'normal', 'n']
+        if k != '' and is_young:
             ahash[k] = 0
         else:
             ahash[k] = 1
@@ -1131,9 +1141,9 @@ bone.IBDAnalysis.getLu2004 = getLu2004
 
 def getSrinivasan2020(self, tn=1, ta=0, tb=0):
     self.prepareData("AD21")
-    atype = self.h.getSurvName('c diagnosis')
+    atype = self.h.getSurvName('c new_nincds_arda_diagnosis')
     atypes = ['N', 'AD']
-    ahash = {"Alzheimer's disease":1, 'control':0}
+    ahash = {"Probable Alzheimer'S Disease":1, "Possible Alzheimer'S Disease":1, 'No Dementia':0}
     self.initData(atype, atypes, ahash)
     return
 bone.IBDAnalysis.getSrinivasan2020 = getSrinivasan2020
@@ -2120,7 +2130,7 @@ def getFriedman2018(self, tn=1, ta=0, tb=0):
     self.prepareData("AD10", "data/explore.conf")
     atype = self.h.getSurvName('c diagnosis')
     atypes = ['N', 'AD']
-    ahash = {"Alzheimer's disease":1, 'control':0}
+    ahash = {"Alzheimer's disease": 1, 'control': 0}
     self.initData(atype, atypes, ahash)
     return
 bone.IBDAnalysis.getFriedman2018 = getFriedman2018
@@ -2251,7 +2261,7 @@ bone.IBDAnalysis.getChew2019 = getChew2019
 def getADPooledDyn(self, tn=1, ta=0, tb=0):
     self.prepareData("AD20", "data/explore.conf")
     atype = self.h.getSurvName('c AD specific');
-    ahash = {'0':0, '1':1}
+    ahash = {"Alzheimer's Disease":1, 'definite AD':1, 'Normal':0, 'normal':0}
     tval = [ahash[i] if i in ahash else None for i in atype]
     atype = self.h.getSurvName('c Disease State');
     atypes = ['N', 'AD']
